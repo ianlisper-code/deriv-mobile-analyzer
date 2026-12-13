@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Deriv Mobile Analyzer</title>
+<style>
+:root{--bg:#0b1220;--panel:#141f30;--panel2:#1b2a3e;--text:#eef4ff;--muted:#9fb0c7;--green:#36d399;--red:#ff6b78;--yellow:#f4c95d;--line:#2b3a50;--blue:#7db4ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0b1220,#101a2a);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px 16px 14px;position:sticky;top:0;background:#0d1726ee;backdrop-filter:blur(12px);z-index:3;border-bottom:1px solid var(--line)}
+h1{font-size:21px;margin:0 0 4px}header p{margin:0;color:var(--muted);font-size:12px}
+main{max-width:760px;margin:auto;padding:14px 13px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;box-shadow:0 8px 22px #0002}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
+select,input,button{font:inherit;border-radius:11px;border:1px solid var(--line);padding:12px;background:var(--panel2);color:var(--text);width:100%}
+button{background:#2265bd;border:0;font-weight:700;cursor:pointer}
+button.secondary{background:var(--panel2);border:1px solid var(--line)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metricgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.metric{background:var(--panel2);padding:12px;border-radius:12px;min-width:0}
+.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:21px;margin-top:4px;overflow-wrap:anywhere}
+.pill{font-size:11px;padding:5px 9px;border-radius:99px;background:#26374e;color:var(--muted)}
+.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}
+h2{font-size:16px;margin:0 0 12px}
+.note{color:var(--muted);font-size:12px;line-height:1.5}
+.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--yellow)}.dot.on{background:var(--green)}.dot.off{background:var(--red)}
+.barrow{display:grid;grid-template-columns:22px 1fr 46px;gap:8px;align-items:center;margin:8px 0;font-size:12px}
+.track{height:9px;border-radius:10px;background:#26364b;overflow:hidden}.fill{height:100%;background:var(--blue);border-radius:10px}
+.signal{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:#172438}
+.signal strong{display:block;margin-bottom:4px}.signal p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:9px 5px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+footer{padding:10px 3px;color:var(--muted);font-size:11px;line-height:1.5}
+@media(min-width:600px){.metricgrid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>📊 Deriv Mobile Analyzer</h1><p>Volatility indices · Live ticks · Strategy research</p></header>
+<main>
+<section class="card">
+ <div class="row"><h2>Market connection</h2><span class="pill">PUBLIC DATA · NO LOGIN</span></div>
+ <div class="controls">
+  <div><label for="market">Volatility market</label><select id="market"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option><option value="1HZ10V">Volatility 10 (1s) Index</option><option value="1HZ25V">Volatility 25 (1s) Index</option><option value="1HZ50V">Volatility 50 (1s) Index</option><option value="1HZ75V">Volatility 75 (1s) Index</option><option value="1HZ100V">Volatility 100 (1s) Index</option></select></div>
+  <div><label for="window">Tick sample</label><select id="window"><option>100</option><option selected>500</option><option>1000</option><option>2000</option></select></div>
+ </div>
+ <div style="height:10px"></div>
+ <div class="row"><button id="connect">Connect & analyse</button><button id="stop" class="secondary" style="width:auto">Stop</button></div>
+ <div style="height:10px"></div><div class="status"><span id="dot" class="dot"></span><span id="status">Not connected. Press Connect & analyse.</span></div>
+ <p class="note">This page requests public market ticks. It does not need your Deriv password, API token or account balance, and it cannot place trades.</p>
+</section>
+
+<section class="card">
+ <h2>Market snapshot</h2>
+ <div class="metricgrid">
+  <div class="metric"><small>Latest quote</small><strong id="price">—</strong></div>
+  <div class="metric"><small>Last digit</small><strong id="lastdigit">—</strong></div>
+  <div class="metric"><small>Ticks collected</small><strong id="collected">0</strong></div>
+  <div class="metric"><small>Connection</small><strong id="connlabel" style="font-size:15px">Offline</strong></div>
+ </div>
+</section>
+
+<section class="card">
+ <h2>Digit frequency (0–9)</h2><div id="digits"><p class="note">Connect to load tick data.</p></div>
+</section>
+
+<section class="card">
+ <h2>Strategy analysis</h2>
+ <p class="note">Historical sample proportions only. They are not predictive probabilities or proof of an edge.</p>
+ <div class="metricgrid">
+  <div class="metric"><small>Over 2 (3–9)</small><strong id="over2">—</strong></div>
+  <div class="metric"><small>Under 7 (0–6)</small><strong id="under7">—</strong></div>
+  <div class="metric"><small>Even</small><strong id="even">—</strong></div>
+  <div class="metric"><small>Odd</small><strong id="odd">—</strong></div>
+  <div class="metric"><small>Rise ticks</small><strong id="rise">—</strong></div>
+  <div class="metric"><small>Fall ticks</small><strong id="fall">—</strong></div>
+ </div>
+ <div id="signals" style="margin-top:12px"><p class="note">Possible-entry assessment will appear after enough ticks.</p></div>
+</section>
+
+<section class="card">
+ <h2>Risk calculator</h2>
+ <div class="controls">
+  <div><label for="balance">Account balance</label><input id="balance" type="number" min="0" step="0.01" value="100"></div>
+  <div><label for="risk">Risk per trade (%)</label><input id="risk" type="number" min="0.1" max="5" step="0.1" value="1"></div>
+ </div>
+ <div class="metricgrid" style="margin-top:10px">
+  <div class="metric"><small>Illustrative stake cap</small><strong id="stake">1.00</strong></div>
+  <div class="metric"><small>Balance after full stake loss</small><strong id="after">99.00</strong></div>
+ </div>
+ <p class="note">This is a budgeting illustration, not a guaranteed maximum loss. Contract payout and settlement rules matter. Never increase stakes to recover losses.</p>
+</section>
+
+<section class="card">
+ <h2>Recent ticks</h2><div style="overflow:auto"><table><thead><tr><th>Time</th><th>Quote</th><th>Last digit</th><th>Move</th></tr></thead><tbody id="tickrows"><tr><td colspan="4" style="text-align:left;color:#9fb0c7">No data yet.</td></tr></tbody></table></div>
+</section>
+<footer>Educational tool only. Synthetic indices can move unpredictably. Digit-frequency, Over/Under, Even/Odd and Rise/Fall statistics describe past observations and do not reliably predict the next tick. Test strategies on a demo account and assess expected value, payouts, costs and losing streaks before risking money.</footer>
+</main>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ let ws=null, ticks=[], symbol="", pip=2, reconnectTimer=null, stopped=true;
+ const setStatus=(s,kind="")=>{$("status").textContent=s;$("dot").className="dot "+kind;$("connlabel").textContent=kind==="on"?"Live":"Offline";};
+ const digitOf=(quote)=>{const n=Number(quote);return Number(quote).toFixed(pip).replace(".","").slice(-1)*1;};
+ const pct=(n,d)=>d?((100*n/d).toFixed(1)+"%"):"—";
+ function draw(){
+   if(!ticks.length)return;
+   const digits=ticks.map(t=>t.digit), total=digits.length;
+   const counts=Array(10).fill(0);digits.forEach(d=>counts[d]++);
+   $("price").textContent=ticks[ticks.length-1].quote;
+   $("lastdigit").textContent=digits[digits.length-1];
+   $("collected").textContent=total;
+   $("over2").textContent=pct(digits.filter(d=>d>2).length,total);
+   $("under7").textContent=pct(digits.filter(d=>d<7).length,total);
+   $("even").textContent=pct(digits.filter(d=>d%2===0).length,total);
+   $("odd").textContent=pct(digits.filter(d=>d%2===1).length,total);
+   let up=0,down=0;for(let i=1;i<ticks.length;i++){if(ticks[i].value>ticks[i-1].value)up++;else if(ticks[i].value<ticks[i-1].value)down++;}
+   $("rise").textContent=pct(up,up+down);$("fall").textContent=pct(down,up+down);
+   $("digits").innerHTML=counts.map((c,d)=>`<div class="barrow"><b>${d}</b><div class="track"><div class="fill" style="width:${(c/total*100).toFixed(1)}%"></div></div><span>${pct(c,total)}</span></div>`).join("");
+   assess(counts,total,up,down);
+   $("tickrows").innerHTML=ticks.slice(-12).reverse().map((t,i,arr)=>{const prev=arr[i+1];let move=!prev?"—":t.value>prev.value?'<span class="good">↑ Rise</span>':t.value<prev.value?'<span class="bad">↓ Fall</span>':"—";return `<tr><td>${new Date(t.epoch*1000).toLocaleTimeString()}</td><td>${t.quote}</td><td>${t.digit}</td><td>${move}</td></tr>`}).join("");
+ }
+ function assess(counts,total,up,down){
+   const max=Math.max(...counts), min=Math.min(...counts), hot=counts.indexOf(max), cold=counts.indexOf(min);
+   let html=`<div class="signal"><strong>Observation: most frequent digit is ${hot}</strong><p>It appeared in ${(100*max/total).toFixed(1)}% of this sample. Least frequent is ${cold} at ${(100*min/total).toFixed(1)}%. Neither condition predicts the next digit.</p></div>`;
+   if(total<100) html+=`<div class="signal"><strong class="warn">Collecting more data</strong><p>At least 100 ticks are needed before showing research flags. More observations are preferable, but do not make outcomes certain.</p></div>`;
+   else {
+     const over=counts.slice(3).reduce((a,b)=>a+b,0)/total, under=counts.slice(0,7).reduce((a,b)=>a+b,0)/total;
+     const parity=Math.abs(counts.filter((_,i)=>i%2===0).reduce((a,b)=>a+b,0)/total-.5);
+     html+=`<div class="signal"><strong>Over 2 / Under 7</strong><p>Over 2 sample rate ${(over*100).toFixed(1)}%; Under 7 sample rate ${(under*100).toFixed(1)}%. These overlap on digits 3–6. Compare each with the contract's break-even probability after payout terms, not with a generic threshold.</p></div>`;
+     html+=`<div class="signal"><strong>Entry assessment: WAIT / NO EDGE CONFIRMED</strong><p>The dashboard deliberately does not issue a buy signal from recent frequency or a short run of ticks. A valid signal needs a tested strategy, payout-aware expected value and out-of-sample validation. Current statistics are descriptive only.</p></div>`;
+   }
+   $("signals").innerHTML=html;
+ }
+ function send(obj){if(ws&&ws.readyState===1)ws.send(JSON.stringify(obj));}
+ function connect(){
+   stop();stopped=false;ticks=[];symbol=$("market").value;
+   setStatus("Connecting to Deriv public market data…");
+   try{ws=new WebSocket(`wss://api.derivws.com/trading/v1/options/ws/public`)}catch(e){setStatus("Could not create WebSocket connection.","off");return;}
+   ws.onopen=()=>{setStatus("Connected. Loading tick history…","on");send({ticks_history:symbol,count:Number($("window").value),end:"latest",style:"ticks",subscribe:1});};
+   ws.onmessage=(ev)=>{
+     let data;try{data=JSON.parse(ev.data)}catch(e){return;}
+     if(data.error){setStatus("Deriv API: "+data.error.message,"off");return;}
+     if(data.msg_type==="history"&&data.history){
+       pip=Number(data.pip_size??2);
+       const prices=data.history.prices||[], times=data.history.times||[];
+       ticks=prices.map((p,i)=>({value:Number(p),quote:Number(p).toFixed(pip),digit:digitOf(p),epoch:Number(times[i])}));
+       draw();setStatus("Receiving live ticks for "+symbol,"on");
+     }
+     if(data.msg_type==="tick"&&data.tick){
+       const q=data.tick.quote, epoch=data.tick.epoch;
+       const item={value:Number(q),quote:Number(q).toFixed(pip),digit:digitOf(q),epoch:Number(epoch)};
+       if(!ticks.length||ticks[ticks.length-1].epoch!==item.epoch){ticks.push(item);if(ticks.length>Number($("window").value))ticks.shift();draw();}
+     }
+   };
+   ws.onerror=()=>setStatus("Connection error. Check internet and try again.","off");
+   ws.onclose=()=>{if(!stopped)setStatus("Connection closed. Press Connect to retry.","off");};
+ }
+ function stop(){stopped=true;if(ws){try{ws.onclose=null;ws.close()}catch(e){}ws=null;}if(reconnectTimer)clearTimeout(reconnectTimer);setStatus("Stopped.");}
+ $("connect").addEventListener("click",connect);$("stop").addEventListener("click",stop);
+ function risk(){const bal=Math.max(0,Number($("balance").value)||0),r=Math.min(5,Math.max(0,Number($("risk").value)||0));const s=bal*r/100;$("stake").textContent=s.toFixed(2);$("after").textContent=Math.max(0,bal-s).toFixed(2);}
+ $("balance").addEventListener("input",risk);$("risk").addEventListener("input",risk);risk();
+ window.addEventListener("beforeunload",stop);
+})();
+</script>
+</body>
+</html>

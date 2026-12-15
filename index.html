@@ -317,7 +317,7 @@ function connect() {
   document.getElementById("connectBtn").disabled = true;
 
   const symbol = document.getElementById("symbol").value;
-  const url = "wss://ws.derivws.com/websockets/v3?app_id=" + APP_ID;
+  const url = "wss://api.derivws.com/trading/v1/options/ws/public";
 
   try {
     socket = new WebSocket(url);

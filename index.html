@@ -195,6 +195,11 @@ footer {
 <div class="card">
 <h2>Last digit frequency</h2>
 <div class="digits" id="digits"></div>
+<div class="stats">
+  <h3>🔥 Hot & Cold Digits</h3>
+  <p>🔥 Hot digits: <span id="hotDigits">Waiting...</span></p>
+  <p>❄️ Cold digits: <span id="coldDigits">Waiting...</span></p>
+</div>
 <p class="muted" style="font-size:11px">
 Percentages are based on the available recent tick sample.
 </p>
@@ -410,6 +415,14 @@ function updateAnalysis() {
   const counts = Array(10).fill(0);
 
   ticks.forEach(price => counts[getDigit(price)]++);
+  const maxCount = Math.max(...counts);
+const minCount = Math.min(...counts);
+
+const hot = counts.map((c,d) => c === maxCount ? d : null).filter(d => d !== null);
+const cold = counts.map((c,d) => c === minCount ? d : null).filter(d => d !== null);
+
+document.getElementById("hotDigits").textContent = hot.join(", ");
+document.getElementById("coldDigits").textContent = cold.join(", ");
 
   document.getElementById("digits").innerHTML =
     counts.map((count,d) => `

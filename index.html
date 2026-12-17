@@ -423,6 +423,22 @@ const cold = counts.map((c,d) => c === minCount ? d : null).filter(d => d !== nu
 
 document.getElementById("hotDigits").textContent = hot.join(", ");
 document.getElementById("coldDigits").textContent = cold.join(", ");
+  
+const ranking = counts
+  .map((count, digit) => ({digit, count}))
+  .sort((a, b) => b.count - a.count || a.digit - b.digit);
+
+let rankingElement = document.getElementById("digitRanking");
+
+if (!rankingElement) {
+  rankingElement = document.createElement("p");
+  rankingElement.id = "digitRanking";
+  document.getElementById("hotDigits").parentElement.parentElement.appendChild(rankingElement);
+}
+
+rankingElement.textContent = "📊 Digit Ranking: " +
+  ranking.map((item, i) => `${i + 1}. Digit ${item.digit} (${item.count})`).join(" | ");
+
 
   document.getElementById("digits").innerHTML =
     counts.map((count,d) => `

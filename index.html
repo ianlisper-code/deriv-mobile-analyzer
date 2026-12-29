@@ -515,6 +515,73 @@ document.getElementById("symbol").addEventListener("change", function() {
 });
 
 calculateRisk();
+
+(function() {
+  const main = document.querySelector("main") || document.body;
+  const card = document.createElement("div");
+  card.className = "card";
+
+  card.innerHTML = `
+    <h2>Matches / Differs Analysis</h2>
+    <label>Select digit</label>
+    <select id="matchDigit">
+      ${Array.from({length:10}, (_,d) =>
+        `<option value="${d}">${d}</option>`
+      ).join("")}
+    </select>
+    <div class="metricgrid" style="margin-top:12px">
+      <div class="metric">
+        <small>Matches</small>
+        <strong id="matchesResult">--</strong>
+      </div>
+      <div class="metric">
+        <small>Differs</small>
+        <strong id="differsResult">--</strong>
+      </div>
+    </div>
+    <p class="muted" id="matchInfo">
+      Waiting for live market data.
+    </p>
+  `;
+
+  main.appendChild(card);
+
+  const selector = card.querySelector("#matchDigit");
+
+  function refreshMatches() {
+    if (!ticks.length) return;
+
+    const counts = Array(10).fill(0);
+
+    ticks.forEach(price => {
+      counts[getDigit(price)]++;
+    });
+
+    const selected = Number(selector.value);
+    const total = ticks.length;
+    const matches = counts[selected];
+    const differs = total - matches;
+
+    card.querySelector("#matchesResult").textContent =
+      matches + " (" + percentage(matches,total) + ")";
+
+    card.querySelector("#differsResult").textContent =
+      differs + " (" + percentage(differs,total) + ")";
+
+    card.querySelector("#matchInfo").textContent =
+      "Digit " + selected + " | Based on " + total + " recent ticks.";
+  }
+
+  const originalUpdate = updateAnalysis;
+
+  updateAnalysis = function() {
+    originalUpdate();
+    refreshMatches();
+  };
+
+  selector.addEventListener("change", refreshMatches);
+  refreshMatches();
+})();
 </script>
 
 </body>

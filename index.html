@@ -582,6 +582,94 @@ calculateRisk();
   selector.addEventListener("change", refreshMatches);
   refreshMatches();
 })();
+
+(function() {
+  const main = document.querySelector("main");
+  const card = document.createElement("div");
+  card.className = "card";
+
+  card.innerHTML = `
+    <h2>🎯 Strategy Monitoring</h2>
+    <p class="muted">Based on the latest 100 ticks</p>
+
+    <div class="metric">
+      <strong>Matches / Differs</strong>
+      <p id="monitorMatch">Waiting for data...</p>
+      <p id="monitorMatchSignal">WAIT</p>
+    </div>
+
+    <div class="metric">
+      <strong>Even / Odd</strong>
+      <p id="monitorEven">Waiting for data...</p>
+      <p id="monitorEvenSignal">WAIT</p>
+    </div>
+
+    <div class="metric">
+      <strong>Over 2 / Under 7</strong>
+      <p id="monitorOver">Waiting for data...</p>
+      <p id="monitorOverSignal">WAIT</p>
+    </div>
+
+    <p class="muted">
+      Historical statistics are not predictions.
+      Always assess risk before trading.
+    </p>
+  `;
+
+  main.appendChild(card);
+
+  function refreshMonitor() {
+    const sample = ticks.slice(-100);
+    const total = sample.length;
+
+    if (total < 100) return;
+
+    const counts = Array(10).fill(0);
+
+    sample.forEach(price => {
+      counts[getDigit(price)]++;
+    });
+
+    const selected = Number(
+      document.getElementById("matchDigit").value
+    );
+
+    const matches = counts[selected];
+    const differs = total - matches;
+
+    const even = counts[0] + counts[2] +
+      counts[4] + counts[6] + counts[8];
+
+    const odd = total - even;
+
+    const over = counts.slice(3).reduce((a,b) => a+b,0);
+    const under = counts.slice(0,7).reduce((a,b) => a+b,0);
+
+    document.getElementById("monitorMatch").textContent =
+      "Matches: " + percentage(matches,total) +
+      " | Differs: " + percentage(differs,total);
+
+    document.getElementById("monitorEven").textContent =
+      "Even: " + percentage(even,total) +
+      " | Odd: " + percentage(odd,total);
+
+    document.getElementById("monitorOver").textContent =
+      "Over 2: " + percentage(over,total) +
+      " | Under 7: " + percentage(under,total);
+  }
+
+  const previousUpdate = updateAnalysis;
+
+  updateAnalysis = function() {
+    previousUpdate();
+    refreshMonitor();
+  };
+
+  document.getElementById("matchDigit")
+    .addEventListener("change", refreshMonitor);
+
+  refreshMonitor();
+})();
 </script>
 
 </body>

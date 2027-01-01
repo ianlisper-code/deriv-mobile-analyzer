@@ -670,6 +670,100 @@ calculateRisk();
 
   refreshMonitor();
 })();
+(function() {
+  const main = document.querySelector("main");
+  const card = document.createElement("div");
+
+  card.className = "card";
+  card.innerHTML = `
+    <h2>🧠 Smart Entry Suggestions</h2>
+    <div class="metric">
+      <small>Strongest historical difference</small>
+      <strong id="smartStrategy">Waiting for data...</strong>
+    </div>
+    <p id="smartDetails" class="muted">
+      Collecting market data.
+    </p>
+    <div class="signal" id="smartSignal">WAIT</div>
+    <p class="muted">
+      Historical patterns do not predict the next tick.
+      Always assess risk before trading.
+    </p>
+  `;
+
+  main.appendChild(card);
+
+  function refreshSmart() {
+    const sample = ticks.slice(-100);
+    const total = sample.length;
+
+    if (total < 100) {
+      card.querySelector("#smartStrategy").textContent =
+        "Collecting ticks...";
+      return;
+    }
+
+    const counts = Array(10).fill(0);
+
+    sample.forEach(price => {
+      counts[getDigit(price)]++;
+    });
+
+    const selected =
+      Number(document.getElementById("matchDigit").value);
+
+    const matches = counts[selected];
+    const differs = total - matches;
+    const even = counts[0] + counts[2] +
+      counts[4] + counts[6] + counts[8];
+    const odd = total - even;
+    const over = counts.slice(3).reduce((a,b) => a+b,0);
+    const under = counts.slice(0,7).reduce((a,b) => a+b,0);
+
+    const results = [
+      {name:"Matches", actual:matches, expected:10},
+      {name:"Differs", actual:differs, expected:90},
+      {name:"Even", actual:even, expected:50},
+      {name:"Odd", actual:odd, expected:50},
+      {name:"Over 2", actual:over, expected:70},
+      {name:"Under 7", actual:under, expected:70}
+    ];
+
+    results.forEach(item => {
+      item.rate = item.actual;
+      item.difference = Math.abs(
+        item.actual / total * 100 - item.expected
+      );
+    });
+
+    results.sort((a,b) => b.difference - a.difference);
+
+    const best = results[0];
+
+    card.querySelector("#smartStrategy").textContent =
+      best.name;
+
+    card.querySelector("#smartDetails").textContent =
+      "Observed: " + percentage(best.actual,total) +
+      " | Baseline: " + best.expected +
+      "% | Difference: " + best.difference.toFixed(1) +
+      " percentage points.";
+
+    card.querySelector("#smartSignal").textContent = "WAIT";
+  }
+
+  const previousUpdate = updateAnalysis;
+
+  updateAnalysis = function() {
+    previousUpdate();
+    refreshSmart();
+  };
+
+  document.getElementById("matchDigit")
+    .addEventListener("change", refreshSmart);
+
+  refreshSmart();
+})();
 </script>
 
 </body>
